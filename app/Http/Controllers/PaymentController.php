@@ -8,6 +8,7 @@ use App\Models\Service;
 use App\Models\Vehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Carbon\Carbon;
 
 class PaymentController extends Controller
 {
@@ -17,20 +18,19 @@ class PaymentController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function index(Request $request)
-{
-    $query = Payment::with(['service', 'admin']);
+    {
+        $query = Payment::with(['service', 'admin']);
 
-    // Filter tanggal jika ada
-    if ($request->has('filter_date')) {
-        $query->whereDate('created_at', $request->filter_date);
+        // Filter tanggal jika ada
+        if ($request->has('filter_date')) {
+            $query->whereDate('created_at', $request->filter_date);
+        }
+
+        // Ambil data dengan pagination
+        $data['payments'] = $query->latest()->paginate(5);
+
+        return view('payment.index', $data);
     }
-
-    // Ambil data dengan pagination
-    $data['payments'] = $query->latest()->paginate(5);
-
-    return view('payment.index', $data);
-}
-
 
     /**
      * Show the form for creating a new resource.
@@ -83,9 +83,16 @@ class PaymentController extends Controller
             'pay' => 'required',
             'method' => 'required',
         ]);
+        
         $data = $request->except('_token');
         $data['admin_id'] = $request->user()->id;
         $data['note'] = "-";
+        
+        // Tambahkan biaya admin 2500 ke bill jika belum termasuk
+        if (isset($data['bill']) && is_numeric($data['bill'])) {
+            $data['bill'] = $data['bill'] + 2500; // Tambah biaya admin
+        }
+        
         // dd($data);
 
         $redirect = 'payment';
@@ -111,33 +118,81 @@ class PaymentController extends Controller
      * @param  \App\Models\Payment  $payment
      * @return \Illuminate\Http\Response
      */
-    public function show(Request $request, Payment $payment)
-    {
-        $data['payment'] = Payment::where('id', $payment->id)->with(['service.reservation.customer', 'service.reservation.vehicle', 'admin'])->first();
+public function show(Request $request, Payment $payment)
+{
+    $data['payment'] = Payment::where('id', $payment->id)
+        ->with([
+            'service.reservation.customer',
+            'service.reservation.vehicle',
+            'service.reservation.package',
+            'service.reservation.service',
+            'service.mechanic',
+            'admin'
+        ])->first();
 
-        // dd($data['payment']->toArray());
-
-        return view('payment.show', $data);
+    // Ambil products dari package_detail JSON
+    $data['products'] = [];
+    
+    if ($data['payment']->service && $data['payment']->service->reservation) {
+        $packageDetail = $data['payment']->service->reservation->package_detail;
+        
+        if (!empty($packageDetail)) {
+            // Jika package_detail adalah string JSON, decode dulu
+            $packageDetailArray = is_string($packageDetail) 
+                ? json_decode($packageDetail, true) 
+                : $packageDetail;
+            
+            // Ambil array products dari dalam package_detail
+            if (isset($packageDetailArray['products']) && is_array($packageDetailArray['products'])) {
+                $data['products'] = $packageDetailArray['products'];
+            }
+        }
     }
 
-    public function print(Request $request)
-{
-    // Ambil parameter tanggal, default ke hari ini jika tidak ada
-    $date = $request->date ?? date('Y-m-d');
-
-    // Ambil semua pembayaran yang dibuat pada tanggal yang dipilih
-    $payments = Payment::with(['service', 'admin'])
-        ->whereDate('created_at', $date)
-        ->orderBy('created_at', 'desc')
-        ->get();
-
-    // Hitung total pendapatan berdasarkan tagihan (atau bisa diganti ke 'pay' sesuai kebutuhan)
-    $totalIncome = $payments->sum('bill');
-
-    // Kirim data ke view
-    return view('payment.print', compact('payments', 'totalIncome', 'date'));
+    return view('payment.show', $data);
 }
+    /**
+     * Print report based on type (daily or monthly)
+     */
+    public function print(Request $request)
+    {
+        $type = $request->type ?? 'daily';
+        $payments = collect();
+        $totalIncome = 0;
+        $dateRange = '';
+        $reportTitle = '';
 
+        if ($type === 'daily') {
+            // Cetak Harian
+            $date = $request->date ?? date('Y-m-d');
+            
+            $payments = Payment::with(['service', 'admin'])
+                ->whereDate('created_at', $date)
+                ->orderBy('created_at', 'desc')
+                ->get();
+            
+            $totalIncome = $payments->sum('bill');
+            $dateRange = $date;
+            $reportTitle = 'REKAP PENDAPATAN HARIAN';
+            
+        } elseif ($type === 'monthly') {
+            // Cetak Bulanan
+            $month = $request->month ?? date('Y-m');
+            $startDate = Carbon::parse($month . '-01')->startOfMonth();
+            $endDate = Carbon::parse($month . '-01')->endOfMonth();
+            
+            $payments = Payment::with(['service', 'admin'])
+                ->whereBetween('created_at', [$startDate, $endDate])
+                ->orderBy('created_at', 'desc')
+                ->get();
+            
+            $totalIncome = $payments->sum('bill');
+            $dateRange = $month;
+            $reportTitle = 'REKAP PENDAPATAN BULANAN';
+        }
+
+        return view('payment.print', compact('payments', 'totalIncome', 'dateRange', 'reportTitle', 'type'));
+    }
 
     /**
      * Show the form for editing the specified resource.

@@ -18,6 +18,7 @@ class Product extends Model
         'about',
         'picture',
         'category_id',
+        'level',  // Tambahkan kolom level
         'is_active'
     ];
 

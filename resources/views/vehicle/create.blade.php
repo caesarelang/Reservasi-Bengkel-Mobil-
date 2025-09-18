@@ -69,7 +69,7 @@
                                 @enderror
                             </div>
                             <div class="mb-3">
-                                <label>Nomor Polisi</label>
+                                <label>Tanda Nomor Kendaraan Bermotor (Plat Nomor)</label>
                                 <input type="text" class="form-control  @error('plate_number') is-invalid @enderror"
                                     name="plate_number" value="{{ old('plate_number') }}" required>
                                 @error('plate_number')

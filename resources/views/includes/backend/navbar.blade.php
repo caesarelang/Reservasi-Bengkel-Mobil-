@@ -157,9 +157,6 @@
                     <div class="navbar-dropdown animated fadeIn">
                         <ul>
                             <li>
-                                <a href="{{ url('package') }}">Paket</a>
-                            </li>
-                            <li>
                                 <a href="{{ url('product') }}">Produk</a>
                             </li>
                         </ul>

@@ -14,6 +14,7 @@
     <title>@yield('title') </title>
 
     <!-- Scripts -->
+<script src="https://code.jquery.com/jquery-3.x.x.min.js"></script>
 
 
     <!-- Fonts -->
@@ -160,6 +161,7 @@
 	<script src="{{ asset("assets/js/plugin/sweetalert/sweetalert.min.js")}}"></script>
 
 
+    @stack('scripts')
 
 </body>
 

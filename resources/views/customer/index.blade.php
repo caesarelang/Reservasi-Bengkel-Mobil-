@@ -62,14 +62,7 @@
                                                 <a title="Ubah" data-toggle="tooltip"
                                                     href="{{ url('customer/' . $item->id . '/edit') }}"
                                                     class="btn btn-sm btn-info"><i class="fa fa-edit"></i></a>
-                                                <form action="{{ url('customer/' . $item->id) }}" method="POST"
-                                                    class="d-inline">
-                                                    @csrf
-                                                    @method('delete')
-                                                    <button title="Hapus" data-toggle="tooltip"
-                                                        onclick="return confirm('Apakah anda yakin?')"
-                                                        class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></button>
-                                                </form>
+
                                             </td>
                                         </tr>
                                     @endforeach

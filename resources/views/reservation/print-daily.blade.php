@@ -119,45 +119,95 @@
 
             @foreach ($reservations as $index => $item)
                 @php
-                    $price = $item->package->products ? $item->package->products->sum('price') : 0;
+                    // Perbaikan untuk mengatasi package null dan package_detail
+                    $price = 0;
+                    $packageName = '-';
+                    
+                    // Cek apakah ada package_detail (untuk sistem baru)
+                    if ($item->package_detail) {
+                        $packageDetail = $item->package_detail;
+                        
+                        // Jika masih string, decode
+                        if (is_string($packageDetail)) {
+                            $packageDetail = json_decode($packageDetail, true);
+                            
+                            // Handle double encoding jika masih ada
+                            if (is_string($packageDetail)) {
+                                $packageDetail = json_decode($packageDetail, true);
+                            }
+                        }
+                        
+                        // Ensure $packageDetail is array
+                        $packageDetail = is_array($packageDetail) ? $packageDetail : [];
+                        
+                        if (isset($packageDetail['products']) && is_array($packageDetail['products'])) {
+                            $price = collect($packageDetail['products'])->sum('price');
+                        }
+                        
+                        $packageName = $packageDetail['package_name'] ?? '-';
+                    } 
+                    // Fallback untuk data lama dengan package relation
+                    elseif ($item->package) {
+                        $packageName = $item->package->name;
+                        if ($item->package->products) {
+                            $price = $item->package->products->sum('price');
+                        }
+                    }
+                    
                     $total += $price;
 
-                    if ($item->service->status == 'Pending') {
-                        $countWaiting++;
-                    } elseif ($item->service->status == 'Process') {
-                        $countProcess++;
-                    } elseif ($item->service->status == 'Finish') {
-                        $countFinish++;
-                    }elseif ($item->service->status == 'Selesai') {
-                        $countSelesai++;
+                    // Cek status service dengan null check
+                    if ($item->service) {
+                        if ($item->service->status == 'Pending') {
+                            $countWaiting++;
+                        } elseif ($item->service->status == 'Process') {
+                            $countProcess++;
+                        } elseif ($item->service->status == 'Finish') {
+                            $countFinish++;
+                        } elseif ($item->service->status == 'Selesai') {
+                            $countSelesai++;
+                        }
+                    } else {
+                        $countWaiting++; // Default jika service null
                     }
                 @endphp
                 <tr>
                     <td>{{ $index + 1 }}</td>
                     <td>{{ $item->customer ? $item->customer->name : '-' }}</td>
-                    <td>{{ $item->package ? $item->package->name : '-' }}</td>
+                    <td>{{ $packageName }}</td>
                     <td>{{ $item->vehicle ? $item->vehicle->name . ' (' . $item->vehicle->plate_number . ')' : '-' }}</td>
-                    <td>{{ $item->vehicle_complaint }}</td>
+                    <td>{{ $item->vehicle_complaint ?? '-' }}</td>
                     <td>{{ date('H:i', strtotime($item->reservation_time)) }}</td>
                     <td>
                         @php
-                            if ($item->service->status == 'Process') {
-                                $statusClass = 'status-process';
-                                $statusText = 'Proses';
-                            } elseif ($item->service->status == 'Selesai') {
-                                $statusClass = 'status-selesai';
-                                $statusText = 'Selesai Servis';
-                            } elseif ($item->service->status == 'Finish') {
-                                $statusClass = 'status-finish';
-                                $statusText = 'Pembayaran Selesai';
-                            }else {
-                                $statusClass = 'status-waiting';
-                                $statusText = 'Menunggu';
+                            $statusClass = 'status-waiting';
+                            $statusText = 'Menunggu';
+                            
+                            if ($item->service && $item->service->status) {
+                                if ($item->service->status == 'Process') {
+                                    $statusClass = 'status-process';
+                                    $statusText = 'Proses';
+                                } elseif ($item->service->status == 'Selesai') {
+                                    $statusClass = 'status-selesai';
+                                    $statusText = 'Selesai Servis';
+                                } elseif ($item->service->status == 'Finish') {
+                                    $statusClass = 'status-finish';
+                                    $statusText = 'Pembayaran Selesai';
+                                }
                             }
                         @endphp
                         <span class="status-box {{ $statusClass }}"></span> {{ $statusText }}
                     </td>
-                    <td>{{ $item->service->mechanic ? $item->service->mechanic->name : '-' }}</td>
+                    <td>
+                        @if ($item->service && $item->service->mechanic)
+                            {{ $item->service->mechanic->name }}
+                            @if ($item->service->additional_mechanics && count($item->service->additional_mechanics) > 0)
+                                <br><small>(+ {{ count($item->service->additional_mechanics) }} montir)</small>
+                            @endif
+                        @else
+                            -
+                        @endif
+                    </td>
                     <td>Rp {{ number_format($price, 0, ',', '.') }}</td>
                 </tr>
             @endforeach

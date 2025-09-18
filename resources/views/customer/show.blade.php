@@ -75,7 +75,7 @@
                                         <th>Kendaraan</th>
                                         <th>Brand/Merek</th>
                                         <th>Tahun</th>
-                                        <th>Nomor Polisi</th>
+                                        <th>Tanda Nomor Kendaraan Bermotor (Plat Nomor)</th>
                                         <th>Nomor Rangka</th>
                                         <th>Aksi</th>
                                     </tr>
@@ -93,15 +93,6 @@
                                                 <a title="Ubah" data-toggle="tooltip"
                                                     href="{{ url('vehicle/' . $item->id . '/edit?ref_customer=' . $customer->id . '&ref=' . url()->current()) }}"
                                                     class="btn btn-sm btn-info"><i class="fa fa-edit"></i></a>
-                                                <form
-                                                    action="{{ url('vehicle/' . $item->id . '?ref=' . url()->current()) }}"
-                                                    method="POST" class="d-inline">
-                                                    @csrf
-                                                    @method('delete')
-                                                    <button title="Hapus" data-toggle="tooltip"
-                                                        onclick="return confirm('Apakah anda yakin?')"
-                                                        class="btn btn-sm btn-danger"><i class="fa fa-trash"></i></button>
-                                                </form>
                                             </td>
                                         </tr>
                                     @endforeach

@@ -68,13 +68,7 @@
                                             <td>
                                                 <a href="{{ url('mechanic/' . $item->id . '/edit') }}"
                                                     class="btn btn-sm btn-info">Ubah</a>
-                                                <form action="{{ url('mechanic/' . $item->id) }}" method="POST"
-                                                    class="d-inline">
-                                                    @csrf
-                                                    @method('delete')
-                                                    <button onclick="return confirm('Apakah anda yakin?')"
-                                                        class="btn btn-sm btn-danger">Hapus</button>
-                                                </form>
+
                                             </td>
                                         </tr>
                                     @endforeach

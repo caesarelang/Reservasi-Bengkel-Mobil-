@@ -29,5 +29,18 @@ return [
         'secret' => env('AWS_SECRET_ACCESS_KEY'),
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
+        /*
+    |--------------------------------------------------------------------------
+    | Fonnte WhatsApp Gateway
+    |--------------------------------------------------------------------------
+    |
+    | Konfigurasi untuk layanan WhatsApp Gateway menggunakan Fonnte
+    | Dapatkan token dari https://fonnte.com
+    |
+    */
+    'fonnte' => [
+        'token' => env('FONNTE_TOKEN', ''),
+        'url' => env('FONNTE_URL', 'https://api.fonnte.com'),
+    ],
 
 ];

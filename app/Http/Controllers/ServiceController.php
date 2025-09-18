@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Service;
+use App\Models\Mechanic;
 use Illuminate\Http\Request;
 
 class ServiceController extends Controller
@@ -69,14 +70,51 @@ class ServiceController extends Controller
      */
     public function update(Request $request, Service $service)
     {
-        // dd($request->all());
+        // Validasi input
+        $request->validate([
+            'mechanic_id' => 'nullable|exists:mechanics,id',
+            'additional_mechanics' => 'nullable|array',
+            'additional_mechanics.*' => 'exists:mechanics,id',
+            'status' => 'nullable|string',
+            'note' => 'nullable|string',
+            'fee' => 'nullable|numeric',
+            'next_service_date' => 'nullable|date',
+        ]);
 
         $data = $request->except('_token');
+        
+        // Handle status dan service_date
         if ($request->status != 'Pending') {
             $data['service_date'] = date("Y-m-d");
         }
+
+        // Handle additional mechanics dengan benar
+        if ($request->has('additional_mechanics') && is_array($request->additional_mechanics)) {
+            // Filter mechanic_id dari additional_mechanics untuk menghindari duplikasi
+            $additionalMechanics = array_filter($request->additional_mechanics, function($mechanicId) use ($request) {
+                return $mechanicId != $request->mechanic_id;
+            });
+            
+            if (!empty($additionalMechanics)) {
+                // Ambil data lengkap mechanic untuk disimpan
+                $mechanicsData = Mechanic::whereIn('id', $additionalMechanics)->get()->map(function($mechanic) {
+                    return [
+                        'id' => $mechanic->id,
+                        'name' => $mechanic->name,
+                    ];
+                })->toArray();
+                
+                $data['additional_mechanics'] = $mechanicsData;
+            } else {
+                $data['additional_mechanics'] = null;
+            }
+        } else {
+            $data['additional_mechanics'] = null;
+        }
+
         $update = $service->update($data);
         $redirect = "service";
+        
         if ($update) {
             if ($request->has('ref')) {
                 $redirect = $request->ref;

@@ -60,9 +60,47 @@
                                     {{-- <div class="h6">Paket Layanan: {{ $reservation->package->name }}</div> --}}
                                 </div>
                             </div>
+                            
+                            {{-- Tambahkan Catatan/Garansi --}}
+                            @if($reservation->service->note && $reservation->service->note != '-')
+                                <div class="row">
+                                    <div class="col-md-12 mb-3">
+                                        <label class="text-info"><i class="fas fa-clipboard-list"></i> Catatan/Garansi Servis</label>
+                                        <div class="alert alert-info">
+                                            <i class="fas fa-info-circle"></i> {{ $reservation->service->note }}
+                                        </div>
+                                    </div>
+                                </div>
+                            @endif
+                            
+                            {{-- Rincian Biaya --}}
+                            <hr>
+                            <div class="row">
+                                <div class="col-md-12 mb-3">
+                                    <label class="text-primary"><i class="fas fa-receipt"></i> Rincian Biaya</label>
+                                    <div class="card border-primary">
+                                        <div class="card-body">
+                                            <div class="d-flex justify-content-between">
+                                                <span>Biaya Paket & Servis:</span>
+                                                <span class="font-weight-bold">Rp {{ number_format(request()->query('package_price') + request()->query('service_fee'), 0, ',', '.') }}</span>
+                                            </div>
+                                            <div class="d-flex justify-content-between text-info">
+                                                <span>Biaya Admin:</span>
+                                                <span class="font-weight-bold">Rp 2.500</span>
+                                            </div>
+                                            <hr class="my-2">
+                                            <div class="d-flex justify-content-between h5 text-primary">
+                                                <span>Total Tagihan:</span>
+                                                <span class="font-weight-bold">Rp {{ number_format((request()->query('package_price') + request()->query('service_fee')) + 2500, 0, ',', '.') }}</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
                             <hr>
                             <payment-input
-                                :bill="{{ request()->query('package_price') + request()->query('service_fee') }}">
+                                :bill="{{ (request()->query('package_price') + request()->query('service_fee')) + 2500 }}">
                                 <slot>
                                     @if (request()->query('reservation_id') && !empty(request()->query('reservation_id')))
                                         <a href="{{ url('reservation/' . request()->query('reservation_id')) }}"

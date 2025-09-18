@@ -23,7 +23,11 @@ class Mechanic extends Model
     {
         return asset($this->attributes['photo'] ? 'img/mechanic/' . $this->attributes['photo'] : "/img/ava.jpg");
     }
-
+public function services()
+{
+    return $this->belongsToMany(Service::class, 'service_mechanics')
+                ->withPivot('assigned_at');
+}
     /**
      * Scope a query to only include active mechanic.
      *
